@@ -126,6 +126,31 @@ details.fees summary span{font-weight:400;color:var(--dim);font-size:14px}
 button.ghost{background:none;color:var(--muted);border:1px solid var(--line-3)}
 button.ghost:hover{color:var(--text);box-shadow:none;background:none;border-color:var(--neon)}
 
+/* Tabs and news */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs a{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:12px 16px;min-height:44px;display:inline-flex;align-items:center;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a:hover{color:var(--text)}
+.tabs a[aria-selected="true"]{color:var(--neon);border-bottom-color:var(--neon)}
+[hidden]{display:none!important}
+.news-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chip{font-family:var(--mono);font-size:12px;letter-spacing:.08em;font-weight:500;color:var(--muted);background:none;border:1px solid var(--line-3);border-radius:999px;min-height:36px;padding:0 14px;transition:border-color .2s}
+.chip:hover{color:var(--text);background:none;box-shadow:none;border-color:var(--neon)}
+.chip.active,.chip.active:hover{color:var(--ink);background:var(--neon);border-color:var(--neon)}
+.news-bar select{font-family:var(--mono);font-size:12px;color:var(--text);background:var(--bg);border:1px solid var(--line-3);border-radius:999px;min-height:36px;padding:0 12px}
+.news-info{margin:0;font-size:13px;color:var(--dim)}
+.news-info.err{color:var(--hot)}
+.news-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.news-item{background:var(--card);border:1px solid var(--line-2);border-radius:12px;padding:16px 20px;display:flex;flex-direction:column;gap:6px}
+.news-item.important{border-left:3px solid var(--neon)}
+.news-item a{font-weight:600;font-size:16px;color:var(--text);text-decoration:none;text-wrap:pretty}
+.news-item a:hover{color:var(--neon)}
+.news-item p{margin:0;font-size:14px;color:var(--muted);text-wrap:pretty}
+.news-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.news-src{color:var(--neon)}
+.news-src.ex{color:var(--live)}
+.news-imp{color:var(--ink);background:var(--neon);border-radius:4px;padding:1px 6px;letter-spacing:.12em}
+.news-coin{border:1px solid var(--line-3);border-radius:4px;padding:0 6px}
+
 @media (max-width:600px){
   .wrap{padding:0 16px}
   .hero .wrap{padding-top:32px;padding-bottom:28px}
@@ -153,14 +178,33 @@ button.ghost:hover{color:var(--text);box-shadow:none;background:none;border-colo
 <section class="hero grid-bg" aria-labelledby="title">
   <div class="wrap">
     <p class="eyebrow">Проект на VYZYA · на живо</p>
-    <h1 id="title">Крипто <span>Спред</span></h1>
-    <p class="lead">Цени от пет борси, приведени в долари, и колко остава след таксите, ако купиш на едната и продадеш на другата.</p>
+    <h1 id="title">Крипто <span id="title-word">Спред</span></h1>
+    <p class="lead" id="lead-spread">Цени от пет борси, приведени в долари, и колко остава след таксите, ако купиш на едната и продадеш на другата.</p>
+    <p class="lead" id="lead-news" hidden>Най-новите крипто новини от новинарските сайтове и обявленията на борсите, най-важните отгоре.</p>
     <div class="status" id="status"></div>
   </div>
 </section>
 
 <main>
   <div class="wrap">
+    <nav class="tabs" role="tablist" aria-label="Раздели">
+      <a href="#" id="tab-spread" role="tab" aria-controls="view-spread" aria-selected="true">Спред</a>
+      <a href="#news" id="tab-news" role="tab" aria-controls="view-news" aria-selected="false">Новини</a>
+    </nav>
+
+    <section id="view-news" role="tabpanel" aria-labelledby="tab-news" hidden style="display:flex;flex-direction:column;gap:16px">
+      <div class="news-bar" id="news-bar">
+        <button type="button" class="chip active" data-f="important">Важни</button>
+        <button type="button" class="chip" data-f="all">Всички</button>
+        <button type="button" class="chip" data-f="exchange">Борси</button>
+        <select id="news-coin" aria-label="Монета"><option value="">Всички монети</option></select>
+      </div>
+      <p class="news-info" id="news-info">Зареждане…</p>
+      <ul class="news-list" id="news-list"></ul>
+      <p class="note" id="news-note"></p>
+    </section>
+
+    <div id="view-spread" role="tabpanel" aria-labelledby="tab-spread" style="display:flex;flex-direction:column;gap:20px">
     <div class="top" id="tiles"></div>
 
     <div class="tablebox">
@@ -186,6 +230,7 @@ button.ghost:hover{color:var(--text);box-shadow:none;background:none;border-colo
     </details>
 
     <p class="note">Цените от Binance, OKX и Bybit са в USDT и се преобразуват в долари по текущия курс USDT/USD от Kraken. „Разлика“ е между най-ниската и най-високата последна цена. „Чисто“ е най-добрата сделка: купуваш по цена „продава“ на едната борса, продаваш по цена „купува“ на другата и плащаш тейкър таксата и на двете. Не са включени такси за теглене и времето за прехвърляне между борсите. Стандартните такси са за нов акаунт, ноември 2026. Обновяване на всеки 15 секунди.</p>
+    </div>
   </div>
 </main>
 
@@ -198,7 +243,7 @@ button.ghost:hover{color:var(--text);box-shadow:none;background:none;border-colo
       </svg>
       <span>VYZYA</span>
     </a>
-    <p>Данни: публичните API на борсите. Не е инвестиционен съвет.</p>
+    <p>Данни: публичните API на борсите и RSS на новинарските сайтове. Не е инвестиционен съвет.</p>
     <a href="https://vyzya.com/">vyzya.com</a>
   </div>
 </footer>
@@ -519,16 +564,200 @@ async function refresh() {
 
 setInterval(() => {
   const el = document.getElementById("clock");
+  if (tab === "news") { news.clock(el); return; }
   if (!nextAt) return;
   const s = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
   el.textContent = "Обновено " + new Date(nextAt - REFRESH_MS).toLocaleTimeString("bg-BG") + " · следващо след " + s + " с";
 }, 1000);
 
-document.getElementById("refresh").addEventListener("click", refresh);
+document.getElementById("refresh").addEventListener("click", () => tab === "news" ? news.load() : refresh());
 document.getElementById("fees-reset").addEventListener("click", () => {
   EXCHANGES.forEach(ex => { state.fees[ex.id] = ex.fee; const el = document.getElementById("fee-" + ex.id); if (el) el.value = ex.fee; });
   saveFees(); render();
 });
+
+// ---------- News tab ----------
+// The same live feed as the VYZYA AI forum. The news sites' RSS cannot be read straight from the
+// browser (no CORS), so a small public function on the forum's Supabase reads them and keeps one
+// copy for a minute. If it does not answer, Bybit's announcements (which allow the browser) still show.
+const NEWS_URL = "https://jyjidnkkuotkbulqilqc.supabase.co/functions/v1/news";
+const NEWS_REFRESH_MS = 90000;
+const BYBIT_NEWS = "https://api.bybit.com/v5/announcements/index?locale=en-US&limit=20";
+const NEWS_COINS = [
+  ["BTC", /\b(bitcoin|btc)\b/i], ["ETH", /\b(ethereum|ether|eth)\b/i], ["SOL", /\b[Ss]olana\b|\bSOL\b/],
+  ["XRP", /\b(xrp|ripple)\b/i], ["BNB", /\bbnb\b/i], ["DOGE", /\b(dogecoin|doge)\b/i],
+  ["ADA", /\b[Cc]ardano\b|\bADA\b/], ["LTC", /\b(litecoin|ltc)\b/i], ["USDT", /\b(tether|usdt)\b/i], ["USDC", /\busdc\b/i],
+];
+const NEWS_IMPORTANT = new RegExp([
+  "\\bsec\\b", "\\bcftc\\b", "\\betfs?\\b", "\\bfed\\b", "federal reserve", "rate (cut|hike)", "interest rates?",
+  "hack(ed|s)?\\b", "exploit", "breach", "stolen", "drained", "lawsuit", "\\bsued?\\b", "charged", "arrest",
+  "\\bban(s|ned)?\\b", "regulat", "\\bmica\\b", "stablecoin (bill|law)", "approv", "reject",
+  "will list", "new listing", "listing", "delist", "launchpool", "airdrop",
+  "all-time high", "record high", "\\bath\\b", "crash", "plunge", "tumble", "soar", "surge", "rall(y|ies)",
+  "liquidat", "bankrupt", "insolven", "halt", "suspend", "outage",
+  "blackrock", "microstrategy", "bitcoin reserve", "strategic reserve",
+].join("|"), "i");
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function ago(at) {
+  const min = Math.max(0, Math.round((Date.now() - at) / 60000));
+  if (min < 1) return "сега";
+  if (min < 60) return "преди " + min + " мин";
+  const h = Math.round(min / 60);
+  if (h < 24) return "преди " + h + " ч";
+  return new Date(at).toLocaleDateString("bg-BG", { day: "numeric", month: "short" });
+}
+
+/** Only Bybit, straight from its API: used while the news function does not answer. */
+async function bybitNews() {
+  const d = await getJSON(BYBIT_NEWS);
+  const list = (d && d.result && Array.isArray(d.result.list)) ? d.result.list : [];
+  const items = list.flatMap(t => {
+    const at = Number(t.publishTime) || Number(t.dateTimestamp);
+    const title = String(t.title || "").trim();
+    const url = String(t.url || "");
+    if (!title || !/^https?:\/\//.test(url) || !at) return [];
+    const summary = ((t.type && t.type.title) ? t.type.title + ": " : "") + String(t.description || "").trim();
+    const text = title + " " + summary;
+    return [{ id: "bybit:" + url, title, url, at, summary: summary.slice(0, 280), source: "Bybit", kind: "exchange",
+      important: NEWS_IMPORTANT.test(title), coins: NEWS_COINS.filter(([, re]) => re.test(text)).map(([c]) => c) }];
+  });
+  items.sort((a, b) => b.at - a.at);
+  return { at: Date.now(), items, sources: [{ id: "bybit", name: "Bybit", kind: "exchange", ok: true, count: items.length }], partial: true };
+}
+
+const news = {
+  data: null, error: null, loading: false, filter: "important", coin: "", timer: null, nextAt: 0, started: false,
+
+  async load() {
+    if (this.loading) return;
+    this.loading = true;
+    this.renderInfo();
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 15000);
+      const r = await fetch(NEWS_URL, { signal: ctrl.signal });
+      clearTimeout(t);
+      const body = await r.json();
+      if (!r.ok || !Array.isArray(body.items)) throw new Error(body.error || ("HTTP " + r.status));
+      this.data = body; this.error = null;
+    } catch (e) {
+      try {
+        this.data = await bybitNews();
+        this.error = "Новинарските сайтове не отговарят в момента. Показвам само обявленията на Bybit.";
+      } catch (e2) {
+        this.error = "Новините не можаха да се заредят. Ще опитам пак след малко.";
+      }
+    }
+    this.loading = false;
+    this.nextAt = Date.now() + NEWS_REFRESH_MS;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.tick(), NEWS_REFRESH_MS);
+    this.render();
+  },
+
+  tick() {
+    // Only while the tab is open and the page is visible.
+    if (tab !== "news" || document.visibilityState === "hidden") { this.timer = setTimeout(() => this.tick(), 5000); return; }
+    this.load();
+  },
+
+  start() {
+    if (this.started) return;
+    this.started = true;
+    this.load();
+  },
+
+  clock(el) {
+    if (this.loading) { el.textContent = "Зареждане на новините…"; return; }
+    if (!this.data) { el.textContent = ""; return; }
+    const s = Math.max(0, Math.round((this.nextAt - Date.now()) / 1000));
+    el.textContent = "Новини от " + new Date(this.data.at).toLocaleTimeString("bg-BG") + " · следващо след " + s + " с";
+  },
+
+  renderInfo() {
+    const el = document.getElementById("news-info");
+    if (this.error) { el.className = "news-info err"; el.textContent = this.error; return; }
+    el.className = "news-info";
+    el.textContent = this.data
+      ? "Обновено " + ago(this.data.at) + " · опреснява се на всеки 90 секунди" + (this.loading ? " · зарежда…" : "")
+      : "Зареждане…";
+  },
+
+  render() {
+    this.renderInfo();
+    const d = this.data;
+    const all = d ? d.items : [];
+    // Coin filter: the coins the current news name.
+    const sel = document.getElementById("news-coin");
+    const coins = [...new Set(all.flatMap(x => x.coins))].sort();
+    if (this.coin && !coins.includes(this.coin)) coins.push(this.coin);
+    sel.innerHTML = '<option value="">Всички монети</option>' + coins.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join("");
+    sel.value = this.coin;
+    sel.hidden = coins.length === 0;
+    document.querySelectorAll("#news-bar .chip").forEach(b => b.classList.toggle("active", b.dataset.f === this.filter));
+
+    const items = all.filter(x =>
+      (this.filter === "all" || (this.filter === "important" ? x.important : x.kind === "exchange")) &&
+      (!this.coin || x.coins.includes(this.coin)));
+    const list = document.getElementById("news-list");
+    if (d && !items.length) {
+      list.innerHTML = '<li class="news-info">Няма новини за този избор.</li>';
+    } else {
+      list.innerHTML = items.map(x => {
+        const url = /^https?:\/\//i.test(x.url) ? x.url : "#";
+        return '<li class="news-item' + (x.important ? " important" : "") + '">' +
+          '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + '</a>' +
+          (x.summary ? '<p>' + esc(x.summary) + '</p>' : "") +
+          '<div class="news-meta">' + (x.important ? '<span class="news-imp">ВАЖНО</span>' : "") +
+          '<span class="news-src' + (x.kind === "exchange" ? " ex" : "") + '">' + esc(x.source) + '</span>' +
+          '<span>' + ago(x.at) + '</span>' +
+          x.coins.map(c => '<span class="news-coin">' + esc(c) + '</span>').join("") + '</div></li>';
+      }).join("");
+    }
+    const down = d ? d.sources.filter(s => !s.ok).map(s => s.name) : [];
+    document.getElementById("news-note").textContent = d
+      ? "Източници: " + d.sources.map(s => s.name).join(", ") + "." +
+        (down.length ? " Сега без връзка: " + down.join(", ") + "." : "") +
+        " „Важни“ е автоматичен белег по ключови думи (регулатори, ETF, хакове, листвания, големи движения), не преценка. Заглавията водят към оригиналните статии."
+      : "";
+  },
+};
+
+document.getElementById("news-bar").addEventListener("click", e => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  news.filter = b.dataset.f;
+  news.render();
+});
+document.getElementById("news-coin").addEventListener("change", e => { news.coin = e.target.value; news.render(); });
+
+// ---------- Tabs (#news in the address opens the news) ----------
+let tab = "spread";
+function showTab() {
+  tab = location.hash === "#news" ? "news" : "spread";
+  const isNews = tab === "news";
+  document.getElementById("tab-spread").setAttribute("aria-selected", String(!isNews));
+  document.getElementById("tab-news").setAttribute("aria-selected", String(isNews));
+  document.getElementById("view-spread").hidden = isNews;
+  document.getElementById("view-news").hidden = !isNews;
+  document.getElementById("lead-spread").hidden = isNews;
+  document.getElementById("lead-news").hidden = !isNews;
+  document.getElementById("status").hidden = isNews;
+  document.title = isNews ? "Крипто новини · VYZYA" : "Крипто Спред · VYZYA";
+  document.getElementById("title-word").textContent = isNews ? "Новини" : "Спред";
+  if (isNews) news.start();
+}
+window.addEventListener("hashchange", showTab);
+document.getElementById("tab-spread").addEventListener("click", e => {
+  e.preventDefault();
+  history.pushState(null, "", location.pathname + location.search);
+  showTab();
+});
+showTab();
+
 loadFees();
 buildHead();
 buildFees();
